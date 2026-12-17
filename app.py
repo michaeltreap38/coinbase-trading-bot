@@ -3,7 +3,7 @@ from datetime import datetime, timezone
 import requests
 import pandas as pd
 import streamlit as st
-
+from streamlit_autorefresh import st_autorefresh
 BASE = "https://api.coinbase.com/api/v3/brokerage/market"
 DB = "paper_bot.sqlite3"
 STARTING_CASH = 100.0
@@ -168,11 +168,16 @@ try:
 except Exception as e:
     st.error(f"Could not load Coinbase public markets: {e}")
 
-if st.button("🔎 Scan markets and simulate trades", type="primary", disabled=not products):
+st_autorefresh(interval=300000, key="auto_refresh")
+
+scan_due = time.time() - st.session_state.get("last_scan_time", 0) >= 300
+
+if st.button("🔎 Scan markets and simulate trades", type="primary", disabled=not products) or (scan_due and products):
     with st.spinner("Checking hourly candles for up to 50 markets..."):
         signals, errors = run_scan(products)
         st.session_state["signals"] = signals
         st.session_state["scan_errors"] = errors
+        st.session_state["last_scan_time"] = time.time()
     st.success("Scan finished. Any orders shown are simulated only.")
 
 cash, pos, trades = account()

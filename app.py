@@ -209,6 +209,17 @@ if "signals" in st.session_state:
 else:
     st.info("Press Scan markets to begin. The strategy uses hourly EMA 9/21 trend confirmation and an RSI filter.")
 
+st.subheader("Today's Paper Trading P/L")
+
+if not trades.empty:
+    daily = trades.copy()
+    daily["time"] = pd.to_datetime(daily["time"], utc=True)
+    today = datetime.now(timezone.utc).date()
+    daily = daily[daily["time"].dt.date == today]
+    daily_pnl = daily["pnl"].sum()
+    st.metric("Today's realized profit/loss", f"${daily_pnl:.2f}")
+else:
+    st.metric("Today's realized profit/loss", "$0.00")
 st.subheader("Open paper positions")
 if pos.empty:
     st.write("No open positions yet.")
